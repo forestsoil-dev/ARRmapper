@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "projects": [
+  {
+   "id": "asha",
+   "label": "Asha",
+   "type": "arr",
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "ashatg",
+   "label": "AshaTG",
+   "type": "arr",
+   "enabled": false,
+   "note": "Coming 2027"
+  },
+  {
+   "id": "arun",
+   "label": "Arun",
+   "type": "arr",
+   "enabled": true,
+   "note": ""
+  },
+  {
+   "id": "banani",
+   "label": "Banani",
+   "type": "arr",
+   "enabled": false,
+   "note": "Coming 2027"
+  },
+  {
+   "id": "ltmkhoyrasole",
+   "label": "LTM Khoyrasole",
+   "type": "civil",
+   "enabled": true,
+   "note": "Integrated Village Development Programme, Khoyrasole (CSR)"
+  },
+  {
+   "id": "wfptjhargram",
+   "label": "WFPT Jhargram",
+   "type": "watershed",
+   "enabled": true,
+   "note": "Water security, WASH and climate-resilient livelihoods, Binpur II, Jhargram"
+  }
+ ]
+}

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="google-site-verification" content="GekGUbu3LKZ6Mn9ZtOm5obfpuD3NjYmOkoW8CgMmsHw" />
+<meta name="google-site-verification" content="Apib7-x98H0j5cPqHWwSMm6dNU4GmODRoqxLiDzdx9I" />
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="pwa_icon_light.png" media="(prefers-color-scheme: light)">
+<link rel="icon" href="pwa_icon_dark.png" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="pwa_icon_dark.png">
+<meta name="theme-color" content="#f0fdf4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a3d2b" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="arr-shared.css">
+<script>
+(function(){ const t=localStorage.getItem('arr_theme')||'light'; if(t==='dark') document.documentElement.setAttribute('data-theme','dark'); })();
+</script>
+<title>ARR Project Suite</title>
+<!-- index_v12.html — v12: project-first (choose project → Google sign-in → bundle); staff checked per project; v11: arr-icons.js (Lucide theme icon); v9: no TTL, timed staff lookup, skip reinstall, watchdog -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;min-height:100vh;display:flex;flex-direction:column;background:var(--bg,#f0fdf4)}
+
+/* Header */
+header{background:var(--leaf,#52b788);padding:14px 20px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+[data-theme="dark"] header{background:var(--forest,#1a3d2b)}
+header img{height:48px;width:48px;border-radius:8px;object-fit:contain}
+.hdr-text h1{font-size:1.2rem;font-weight:700;color:#fff}
+.hdr-text p{font-size:.78rem;color:rgba(255,255,255,.85);margin-top:2px}
+
+/* Login card */
+.login-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-card{background:var(--card-bg,#fff);border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.1);padding:36px 32px;max-width:380px;width:100%;text-align:center}
+[data-theme="dark"] .login-card{background:var(--card-dark,#1e3a2f)}
+.login-card h2{font-size:1.1rem;font-weight:600;color:var(--forest,#1a3d2b);margin-bottom:6px}
+[data-theme="dark"] .login-card h2{color:var(--mist,#d8f3dc)}
+.login-card p{font-size:.82rem;color:#666;margin-bottom:24px;line-height:1.5}
+[data-theme="dark"] .login-card p{color:#aaa}
+#gsi-btn-wrap{display:flex;justify-content:center;margin-bottom:16px}
+#auth-status{display:block;font-size:.8rem;min-height:20px;color:#888;margin-top:8px}
+.status-error{color:#c0392b!important;font-weight:600}
+.status-ok{color:#27ae60!important;font-weight:600}
+#retry-btn{display:none;margin-top:14px;padding:8px 22px;border:none;border-radius:8px;background:var(--leaf,#52b788);color:#fff;font-size:.9rem;cursor:pointer}
+
+/* Project picker */
+.proj-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.proj-opt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:11px 14px;border:1.5px solid var(--leaf,#52b788);border-radius:10px;background:transparent;color:inherit;font-size:.95rem;font-weight:600;cursor:pointer}
+.proj-opt small{font-weight:400;font-size:.72rem;opacity:.7;margin-top:2px}
+.proj-opt:hover:not(:disabled){background:rgba(82,183,136,.15)}
+.proj-opt:disabled{opacity:.45;cursor:default}
+#proj-line{margin-bottom:14px}
+.link-btn{background:none;border:none;color:var(--leaf,#2d6a4f);text-decoration:underline;cursor:pointer;font-size:.8rem;padding:0 0 0 6px}
+
+/* Spinner */
+.spinner{display:none;width:28px;height:28px;border:3px solid rgba(82,183,136,.3);border-top-color:var(--leaf,#52b788);border-radius:50%;animation:spin .8s linear infinite;margin:12px auto 0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Theme toggle */
+.theme-btn{position:fixed;top:14px;right:16px;background:rgba(255,255,255,.2);border:none;border-radius:20px;padding:4px 10px;cursor:pointer;font-size:16px;color:#fff}
+
+/* Footer */
+footer{text-align:center;font-size:.72rem;color:#aaa;padding:16px;margin-top:auto}
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<header>
+  <img id="suite-logo" src="logo_light.png" alt="ARR Suite logo">
+  <div class="hdr-text">
+    <h1>ARR Project Suite</h1>
+    <p>Field tools, monitoring and management<br>for ARR carbon projects</p>
+  </div>
+</header>
+
+<button class="theme-btn" onclick="toggleTheme()" id="theme-btn">🌙</button>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <div id="step-project" style="display:none">
+      <h2>Choose your project</h2>
+      <p>Select the project you work on.<br>You will sign in with Google next.</p>
+      <div class="proj-list" id="proj-list"></div>
+    </div>
+    <div id="step-signin" style="display:none">
+      <h2>Sign in to access field tools</h2>
+      <p id="proj-line"></p>
+      <div id="gsi-btn-wrap"></div>
+    </div>
+    <div class="spinner" id="spinner"></div>
+    <span id="auth-status">Checking sign-in…</span>
+    <button id="retry-btn" onclick="location.reload()">Retry</button>
+  </div>
+</div>
+
+<footer>ARR Project Suite · Developed by Nirmalya Chatterjee · For use by authorised project partners, funders &amp; clients only</footer>
+
+<script src="arr-icons.js"></script>
+<script src="arr-loader.js"></script>
+<script>
+const LAUNCHER_URL = './launcher.html';
+const OAUTH_CLIENT_ID = '712889656596-385d3fgsju3dfi5mdvub6ieqajuebi1g.apps.googleusercontent.com';
+
+// ── Theme ─────────────────────────────────────────────────────────
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  if (next === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  localStorage.setItem('arr_theme', next);
+  setThemeBtn(next === 'dark');
+  document.getElementById('suite-logo').src = next === 'dark' ? 'logo_dark.png' : 'logo_light.png';
+}
+function setThemeBtn(isDark) {
+  const b = document.getElementById('theme-btn');
+  if (typeof arrIcon === 'function') b.innerHTML = arrIcon(isDark ? 'theme-light' : 'theme-dark', 16);
+  else b.textContent = isDark ? '☀️' : '🌙';
+}
+(function applyTheme(){
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  setThemeBtn(isDark);
+  document.getElementById('suite-logo').src = isDark ? 'logo_dark.png' : 'logo_light.png';
+})();
+
+// ── Status + watchdog ─────────────────────────────────────────────
+let _wd = null;
+function setStatus(msg, cls) {
+  const el = document.getElementById('auth-status');
+  el.textContent = msg;
+  el.className = cls || '';
+}
+function showSpinner(on) { document.getElementById('spinner').style.display = on ? 'block' : 'none'; }
+function showRetry(on) { document.getElementById('retry-btn').style.display = on ? 'inline-block' : 'none'; }
+function stage(msg, cls) {            // any progress resets the watchdog
+  setStatus(msg, cls);
+  clearTimeout(_wd);
+  _wd = setTimeout(() => {
+    showSpinner(false);
+    setStatus('Taking too long — check connection', 'status-error');
+    showRetry(true);
+  }, 25000);
+}
+function stageDone() { clearTimeout(_wd); }
+
+function redirectTarget() {
+  const r = new URLSearchParams(window.location.search).get('redirect');
+  return r ? decodeURIComponent(r) : LAUNCHER_URL;
+}
+function go() { stageDone(); setTimeout(() => { window.location.href = redirectTarget(); }, 300); }
+
+// Full projects.json (inside the bundle) → localStorage for arr-shared.js. Reinstalls once if the bundle predates it.
+async function ensureProjectsCache() {
+  const id = arrLoaderProjectGet();
+  const ok = () => { const c = arrProjectsCached(); return !!(c && id && c.projects[id]); };
+  if (ok()) { arrProjectsRefresh(); return true; }       // refresh in background; cached copy is usable now
+  if (await arrProjectsRefresh()) return true;
+  stage('Updating app files…');
+  await arrInstallBundle(m => stage(m));
+  await arrProjectsRefresh();
+  return ok();
+}
+
+async function ensureBundleThenGo() {
+  showSpinner(true);
+  try {
+    let n = 0;
+    if (!arrBundleInstalled()) n = await arrInstallBundle(m => stage(m));
+    if (!(await ensureProjectsCache())) {
+      stageDone(); showSpinner(false);
+      setStatus('Project “' + arrLoaderProjectGet() + '” is not in this app version — choose another project', 'status-error');
+      arrLoaderProjectClear(); showProjectStep();
+      return;
+    }
+    stage(n ? '✓ Ready — launching (' + n + ' files)' : '✓ Signed in — launching…', 'status-ok');
+    go();
+  } catch (err) {
+    stageDone();
+    showSpinner(false);
+    setStatus('Install error: ' + err.message, 'status-error');
+    showRetry(true);
+    console.error('install:', err);
+  }
+}
+
+// ── Credential handler ────────────────────────────────────────────
+async function handleCredential(response) {
+  document.getElementById('gsi-btn-wrap').style.display = 'none';
+  showSpinner(true);
+  stage('Verifying…');
+  try {
+    const p = arrDecodeJwt(response.credential);
+    const email = (p.email || '').trim().toLowerCase();
+    const pid = arrLoaderProjectGet();
+    const v = await arrVerifyEmail(email, p.name, pid);
+    if (!v.ok) {
+      stageDone(); showSpinner(false);
+      document.getElementById('gsi-btn-wrap').style.display = 'flex';
+      setStatus(v.reason === 'project'
+        ? '⛔ Your account is not enrolled for ' + projLabel(pid) + ' — choose another project or contact your project coordinator'
+        : '⛔ Access denied — contact your project coordinator', 'status-error');
+      return;
+    }
+    arrLoaderAuthSet(email, v.name, v.provisional);
+    await ensureBundleThenGo();
+  } catch (err) {
+    stageDone(); showSpinner(false);
+    document.getElementById('gsi-btn-wrap').style.display = 'flex';
+    setStatus('Sign-in error — try again', 'status-error');
+    console.error('handleCredential:', err);
+  }
+}
+
+// ── Project step ──────────────────────────────────────────────────
+let PUBLIC_PROJECTS = [];
+const projLabel = id => (PUBLIC_PROJECTS.find(p => p.id === id) || {}).label || id;
+const show = (id, on) => { document.getElementById(id).style.display = on ? '' : 'none'; };
+
+async function showProjectStep() {
+  show('step-signin', false); show('step-project', true); showSpinner(false); showRetry(false);
+  setStatus('');
+  PUBLIC_PROJECTS = await arrProjectsPublic();
+  const list = document.getElementById('proj-list');
+  list.innerHTML = '';
+  PUBLIC_PROJECTS.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'proj-opt';
+    b.disabled = p.enabled === false;
+    b.innerHTML = '<span></span>' + (p.note ? '<small></small>' : '');
+    b.children[0].textContent = p.label;
+    if (p.note) b.children[1].textContent = p.note;
+    b.onclick = () => chooseProject(p.id);
+    list.appendChild(b);
+  });
+}
+
+async function chooseProject(id) {
+  arrLoaderProjectSet(id);
+  const email = localStorage.getItem(ARR_K.email);
+  if (!email) { showSignIn(id); return; }
+  // Already signed in (e.g. old session without a project): check this account belongs to the project
+  showSpinner(true); stage('Checking access…');
+  const v = await arrVerifyEmail(email, localStorage.getItem(ARR_K.name) || '', id);
+  if (!v.ok) {
+    arrLoaderProjectClear(); showSpinner(false);
+    setStatus('⛔ Your account is not enrolled for ' + projLabel(id) + ' — choose another project', 'status-error');
+    return;
+  }
+  ensureBundleThenGo();
+}
+
+function changeProject() {
+  arrLoaderProjectClear();
+  if (window.google?.accounts?.id) google.accounts.id.cancel();
+  showProjectStep();
+}
+
+async function showSignIn(id) {
+  if (!PUBLIC_PROJECTS.length) PUBLIC_PROJECTS = await arrProjectsPublic();
+  show('step-project', false); show('step-signin', true);
+  document.getElementById('gsi-btn-wrap').style.display = 'flex';
+  const line = document.getElementById('proj-line');
+  line.innerHTML = 'Project: <strong></strong><button class="link-btn" onclick="changeProject()">Change</button><br>Use your project Google account.<br>Access is restricted to authorised staff.';
+  line.querySelector('strong').textContent = projLabel(id);
+  setStatus('Sign in to access field tools');
+  const tryGSI = () => { if (window.google?.accounts?.id) { initGSI(); return true; } return false; };
+  if (!tryGSI()) {
+    window.addEventListener('load', tryGSI);
+    setTimeout(() => {
+      if (!window.google?.accounts?.id) {
+        setStatus('Google sign-in not reachable — check connection', 'status-error');
+        showRetry(true);
+      }
+    }, 12000);
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+function init() {
+  // SW bundle miss → forced reinstall (guarded against loops: once per 2 min)
+  if (new URLSearchParams(location.search).has('reinstall')) {
+    const last = +sessionStorage.getItem('arr_reinstall_ts') || 0;
+    if (Date.now() - last > 120000) {
+      sessionStorage.setItem('arr_reinstall_ts', String(Date.now()));
+      localStorage.removeItem(ARR_K.ready);
+      localStorage.removeItem(ARR_K.ver);
+    } else {
+      setStatus('App files could not be loaded on this device — tap Retry', 'status-error');
+      sessionStorage.removeItem('arr_reinstall_ts');
+      showRetry(true);
+      return;
+    }
+  }
+  const pid = arrLoaderProjectGet();
+  const email = localStorage.getItem(ARR_K.email);
+  if (email && pid) { ensureBundleThenGo(); return; }     // signed in (project chosen before sign-in)
+  if (!pid) { showProjectStep(); return; }                // project first
+  showSignIn(pid);                                        // project chosen, not signed in
+}
+
+function initGSI() {
+  google.accounts.id.initialize({
+    client_id: OAUTH_CLIENT_ID,
+    callback: handleCredential,
+    auto_select: true,
+    cancel_on_tap_outside: false,
+    use_fedcm_for_prompt: true,
+  });
+  google.accounts.id.renderButton(
+    document.getElementById('gsi-btn-wrap'),
+    { theme: 'filled_blue', size: 'large', text: 'signin_with', width: 220 }
+  );
+  google.accounts.id.prompt();
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+init();
+</script>
+</body>
+</html>
